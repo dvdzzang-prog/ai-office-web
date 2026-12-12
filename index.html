@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#111014" />
+    <title>🤖 AI 비서실</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script src="config.js"></script>
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+  </head>
+  <body>
+    <!-- ① 로그인 게이트 -->
+    <section id="login-screen" class="screen screen--login">
+      <div class="login-card">
+        <p class="login-eyebrow">AI OFFICE · RELAY</p>
+        <h1 class="login-title">🤖 AI 비서실</h1>
+        <p class="login-desc">
+          메타 뮤즈 · 피클AI와 한 화면에서 대화하고,<br />
+          두 AI가 번갈아 답하는 <strong>자동 회의</strong>를 돌려 보세요.
+        </p>
+        <div id="g_id_signin" class="gsi-slot" aria-label="구글 로그인"></div>
+        <p id="login-message" class="login-message" role="status"></p>
+        <p class="login-note">
+          허용된 구글 계정만 들어올 수 있어요. 세션은 이 탭에만 보관되고<br />
+          24시간이 지나면 다시 로그인해야 합니다.
+        </p>
+      </div>
+    </section>
+
+    <!-- ② 본 화면 -->
+    <main id="app-screen" class="screen screen--app" hidden>
+      <header class="topbar">
+        <div class="topbar__title">
+          <span class="topbar__emoji" aria-hidden="true">🤖</span>
+          <div>
+            <h1>AI 비서실</h1>
+            <p id="connection-state" class="topbar__state">연결 확인 중…</p>
+          </div>
+        </div>
+        <div class="topbar__right">
+          <span id="account-email" class="topbar__email"></span>
+          <button id="logout-button" type="button" class="ghost-button">로그아웃</button>
+        </div>
+      </header>
+
+      <nav class="tabs" role="tablist" aria-label="화면 선택">
+        <button id="tab-command-button" class="tab tab--active" role="tab" aria-selected="true" aria-controls="tab-command" type="button">
+          비서실 지시
+        </button>
+        <button id="tab-room-button" class="tab" role="tab" aria-selected="false" aria-controls="tab-room" type="button">
+          에이전트 채팅방
+        </button>
+      </nav>
+
+      <!-- 비서실 지시 -->
+      <section id="tab-command" class="panel" role="tabpanel" aria-labelledby="tab-command-button">
+        <form id="command-form" class="command-form" autocomplete="off">
+          <fieldset class="fieldset">
+            <legend class="fieldset__legend">누구에게 물을까요?</legend>
+            <div class="choice-row" id="target-group">
+              <label class="choice">
+                <input type="radio" name="target" value="muse" checked />
+                <span>🗣 메타 뮤즈</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="target" value="pickle" />
+                <span>🥒 피클AI</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="target" value="meeting" />
+                <span>🤝 자동 회의</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <div id="meeting-turns-row" class="fieldset meeting-row" hidden>
+            <span class="fieldset__legend">회의 턴 수</span>
+            <div class="choice-row choice-row--compact" id="meeting-turns-group">
+              <label class="choice">
+                <input type="radio" name="meetingTurns" value="4" checked />
+                <span>4턴</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="meetingTurns" value="6" />
+                <span>6턴</span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="meetingTurns" value="8" />
+                <span>8턴</span>
+              </label>
+            </div>
+          </div>
+
+          <label class="fieldset fieldset--message" for="command-input">
+            <span class="fieldset__legend">지시 · 질문</span>
+            <textarea id="command-input" rows="3" maxlength="4000" placeholder="예) 주말 나들이 계획을 30분 안에 짜 줘" required></textarea>
+          </label>
+
+          <div class="form-actions">
+            <span id="command-hint" class="form-hint">한 번 묻고 답을 받아요 · 25초마다 확인</span>
+            <button id="send-button" type="submit" class="primary-button">보내기</button>
+          </div>
+        </form>
+
+        <div id="command-feedback" class="feedback" role="status" aria-live="polite"></div>
+
+        <h2 class="section-title">내 지시와 답변</h2>
+        <div id="command-list" class="command-list">
+          <p class="empty-state">아직 보낸 지시가 없어요. 위에서 첫 질문을 보내 보세요.</p>
+        </div>
+      </section>
+
+      <!-- 에이전트 채팅방 -->
+      <section id="tab-room" class="panel" role="tabpanel" aria-labelledby="tab-room-button" hidden>
+        <div class="room-toolbar">
+          <span id="room-sync" class="room-sync">28초마다 새로고침</span>
+          <div class="room-toolbar__buttons">
+            <button id="room-refresh" type="button" class="ghost-button">새로고침</button>
+            <button id="room-clear" type="button" class="ghost-button">화면 지우기</button>
+            <button id="room-restore" type="button" class="ghost-button">되돌리기</button>
+          </div>
+        </div>
+        <p class="room-guide">
+          🗣 뮤즈 = 보라 · 🥒 피클 = 민트 · 나 = 노랑. 회의 중간 턴은 <strong>🤝 회의 n/m</strong> 한 줄로 접혀 보여요.
+        </p>
+        <div id="room-feed" class="room-feed" aria-live="polite">
+          <p class="empty-state">아직 대화가 없어요. ‘비서실 지시’에서 첫 질문을 보내면 여기에 쌓입니다.</p>
+        </div>
+      </section>
+
+      <footer class="app-footer">
+        <span>AI 비서실 릴레이 · 무료 플랜이라 첫 연결에 30~60초 걸릴 수 있어요.</span>
+      </footer>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
